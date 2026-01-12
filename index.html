@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Quoridor Fork1 v1.1</title>
+        <title>Quoridor Fork v1.2 - Stable</title>
         <style>
             :root {
                 --bg-color: #121212;
@@ -27,7 +27,6 @@
                 overflow: hidden;
             }
 
-            /* Layout */
             #main-area {
                 flex: 0 0 65%;
                 display: flex;
@@ -36,57 +35,82 @@
                 align-items: center;
                 border-right: 1px solid #333;
                 position: relative;
+                align-items: center;
+                align-content: center;
+                flex-wrap: wrap;
             }
             #settings-panel {
                 flex: 1;
-                padding: 30px;
+                padding: 25px;
                 background: var(--panel-bg);
                 display: flex;
                 flex-direction: column;
-                gap: 20px;
+                gap: 12px;
+                overflow-y: auto;
             }
 
-            /* Board */
+            #board-container {
+                position: relative;
+                padding: 15px;
+                background: #000;
+                border-radius: 8px;
+            }
             #board {
                 display: grid;
-                background: #000;
-                padding: 10px;
-                border-radius: 8px;
-                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+                position: relative;
+                z-index: 2;
+                margin-block: 0.5rem;
             }
+
+            .goal-zone {
+                /* width: 495px; */
+                text-align: center;
+                font-weight: bold;
+                font-size: 14px;
+                letter-spacing: 2px;
+                border-radius: 4px;
+                text-transform: uppercase;
+                opacity: 0.8;
+                color: #000;
+            }
+            .goal-p1 {
+                top: 0;
+                background: var(--p1-color);
+                
+            } /* P1 goal is P2 start side */
+            .goal-p2 {
+                bottom: 0;
+                background: var(--p2-color);
+                
+            }
+
             .square {
                 width: var(--square-size);
                 height: var(--square-size);
                 background: var(--square-color);
-                position: relative;
                 cursor: pointer;
                 display: flex;
                 justify-content: center;
                 align-items: center;
-                transition: background 0.2s;
-            }
-            .square:hover {
-                filter: brightness(1.2);
-            }
-            .v-wall,
-            .h-wall,
-            .joint {
-                background: var(--wall-slot-color);
             }
             .v-wall {
                 width: var(--gap-size);
                 height: var(--square-size);
+                background: var(--wall-slot-color);
                 cursor: pointer;
             }
             .h-wall {
                 width: var(--square-size);
                 height: var(--gap-size);
+                background: var(--wall-slot-color);
                 cursor: pointer;
             }
             .joint {
                 width: var(--gap-size);
                 height: var(--gap-size);
+                background: var(--wall-slot-color);
             }
+
             .wall-placed {
                 background: var(--wall-placed-color) !important;
                 box-shadow: 0 0 8px var(--wall-placed-color);
@@ -95,21 +119,21 @@
                 background: rgba(255, 152, 0, 0.4) !important;
             }
 
-            /* Pawns */
             .pawn {
-                width: 28px;
-                height: 28px;
+                width: 26px;
+                height: 26px;
                 border-radius: 50%;
                 border: 2px solid white;
                 z-index: 10;
+                pointer-events: none;
             }
             .p1-pawn {
                 background: var(--p1-color);
-                box-shadow: 0 0 15px var(--p1-color);
+                box-shadow: 0 0 10px var(--p1-color);
             }
             .p2-pawn {
                 background: var(--p2-color);
-                box-shadow: 0 0 15px var(--p2-color);
+                box-shadow: 0 0 10px var(--p2-color);
             }
             .valid-move::after {
                 content: "";
@@ -117,15 +141,14 @@
                 height: 10px;
                 background: #fff;
                 border-radius: 50%;
-                opacity: 0.4;
+                opacity: 0.3;
             }
 
-            /* UI Elements */
             .role-tag {
-                padding: 10px 20px;
+                padding: 8px 15px;
                 background: #252525;
                 border-radius: 20px;
-                margin-bottom: 20px;
+                margin-bottom: 10px;
                 border: 1px solid var(--accent);
                 color: var(--accent);
                 font-weight: bold;
@@ -134,27 +157,28 @@
                 display: flex;
                 justify-content: space-between;
                 background: #252525;
-                padding: 15px;
-                border-radius: 8px;
+                padding: 10px;
+                border-radius: 4px;
                 border-left: 4px solid transparent;
             }
             .active-p1 {
                 border-left-color: var(--p1-color);
-                background: rgba(3, 218, 198, 0.05);
+                background: rgba(3, 218, 198, 0.1);
             }
             .active-p2 {
                 border-left-color: var(--p2-color);
-                background: rgba(207, 102, 121, 0.05);
+                background: rgba(207, 102, 121, 0.1);
             }
+
             button {
-                padding: 12px;
+                padding: 10px;
                 cursor: pointer;
                 background: #333;
                 color: white;
                 border: none;
                 font-weight: bold;
-                border-radius: 6px;
-                transition: 0.2s;
+                border-radius: 4px;
+                margin-top: 5px;
             }
             button:hover {
                 background: #444;
@@ -162,67 +186,87 @@
             .danger-btn {
                 background: #b00020;
             }
-            .danger-btn:hover {
-                background: #cf6679;
-            }
 
-            /* Overlays */
             #waiting-overlay {
                 position: absolute;
                 top: 0;
                 left: 0;
                 width: 100%;
                 height: 100%;
-                background: rgba(18, 18, 18, 0.85);
+                background: rgba(18, 18, 18, 0.9);
                 display: none;
                 flex-direction: column;
                 justify-content: center;
                 align-items: center;
                 z-index: 100;
-                backdrop-filter: blur(4px);
+            }
+            @media (orientation: portrait),(max-width: 768px) {
+                body {
+                    align-items: center;
+                    flex-wrap: wrap;
+                    justify-content: center;
+                    overflow:scroll;
+                }
             }
         </style>
     </head>
     <body>
         <div id="main-area">
             <div id="waiting-overlay">
-                <h2 style="color: var(--accent)">Waiting for Opponent...</h2>
-                <p>Send this URL to a friend to start playing</p>
+                <h2 style="color: var(--accent)">Waiting for Player 2...</h2>
+                <p style="opacity: 0.7">Invite a friend using this URL</p>
             </div>
             <div id="role-display" class="role-tag">Connecting...</div>
-            <div id="board"></div>
+            <div id="board-container">
+                <div class="goal-zone goal-p1">Player 1 Goal</div>
+                <div id="board"></div>
+                <div class="goal-zone goal-p2">Player 2 Goal</div>
+            </div>
         </div>
 
         <div id="settings-panel">
-            <h2 style="margin: 0; color: var(--accent)">Quoridor Online</h2>
-
+            <h3 style="margin: 0; color: var(--accent)">Quoridor v1.2</h3>
             <div id="p1-info" class="player-status">
-                <span>Player 1 (Teal)</span>
+                <span>P1 (Teal)</span>
                 <span>
                     Walls:
                     <b id="p1-w">10</b>
                 </span>
             </div>
-
             <div id="p2-info" class="player-status">
-                <span>Player 2 (Pink)</span>
+                <span>P2 (Pink)</span>
                 <span>
                     Walls:
                     <b id="p2-w">10</b>
                 </span>
             </div>
 
-            <hr style="width: 100%; border: 0; border-top: 1px solid #333" />
-
-            <label style="display: flex; justify-content: space-between; cursor: pointer">
-                Show Hints
-                <input type="checkbox" id="toggle-moves" checked onchange="render()" />
+            <label style="display: flex; justify-content: space-between; font-size: 14px; margin-top: 10px">
+                Moves Highlight
+                <input type="checkbox" id="toggle-moves" checked onchange="window.render()" />
+            </label>
+            <label style="display: flex; justify-content: space-between; font-size: 14px">
+                Wall Preview
+                <input type="checkbox" id="toggle-preview" onchange="window.render()" />
             </label>
 
-            <button onclick="window.resetGame()" class="danger-btn">Reset Match</button>
+            <button onclick="window.undoMove()">Undo Last Move</button>
 
-            <div style="margin-top: auto; font-size: 12px; color: #666">
-                Room ID:
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px">
+                <div style="font-size: 11px">
+                    Square:
+                    <input type="color" id="square-picker" value="#3a4145" oninput="window.updateStyles()" />
+                </div>
+                <div style="font-size: 11px">
+                    Wall:
+                    <input type="color" id="wall-picker" value="#1c1c1c" oninput="window.updateStyles()" />
+                </div>
+            </div>
+            <button onclick="window.clearColors()" style="font-size: 11px; padding: 4px">Clear Custom Colors</button>
+
+            <button onclick="window.resetGame()" class="danger-btn">Reset Match</button>
+            <div style="margin-top: auto; font-size: 11px; opacity: 0.4">
+                Room:
                 <span id="room-id-display"></span>
             </div>
         </div>
@@ -248,24 +292,22 @@
 
             const SIZE = 9;
             const boardEl = document.getElementById("board");
-            let state = {turn: 1, p1: {r: 8, c: 4, walls: 10}, p2: {r: 0, c: 4, walls: 10}, walls: [], history: []};
+            let state = {turn: 1, p1: {r: 8, c: 4, walls: 10}, p2: {r: 0, c: 4, walls: 10}, walls: [], history: [], snapshots: []};
             let myRole = null;
             let roomID = new URLSearchParams(window.location.search).get("room");
+            // --- NEW GLOBAL STATE (Add this near your other 'let' variables) ---
+            let pendingWall = null; // Stores the IDs of the wall currently being previewed
 
-            // --- MATH HELPERS ---
+            // Logic Helpers
             const isBlocked = (r1, c1, r2, c2) => {
                 const id = r1 === r2 ? `${r1 * 2}-${Math.min(c1, c2) * 2 + 1}` : `${Math.min(r1, r2) * 2 + 1}-${c1 * 2}`;
                 return state.walls && state.walls.includes(id);
             };
 
             const getWallTriple = (r, c, type) => {
-                if (type === "h") {
-                    if (c > (SIZE - 2) * 2) return null;
-                    return [`${r}-${c}`, `${r}-${c + 1}`, `${r}-${c + 2}`];
-                } else {
-                    if (r > (SIZE - 2) * 2) return null;
-                    return [`${r}-${c}`, `${r + 1}-${c}`, `${r + 2}-${c}`];
-                }
+                const limit = SIZE * 2 - 2;
+                if (type === "h") return c >= limit ? null : [`${r}-${c}`, `${r}-${c + 1}`, `${r}-${c + 2}`];
+                return r >= limit ? null : [`${r}-${c}`, `${r + 1}-${c}`, `${r + 2}-${c}`];
             };
 
             const getValidMoves = (p, opp) => {
@@ -283,7 +325,7 @@
                             const jr = nr + dr,
                                 jc = nc + dc;
                             if (jr >= 0 && jr < SIZE && jc >= 0 && jc < SIZE && !isBlocked(nr, nc, jr, jc)) moves.push({r: jr, c: jc});
-                            else {
+                            else
                                 [
                                     [1, 0],
                                     [-1, 0],
@@ -296,29 +338,28 @@
                                         if (drr >= 0 && drr < SIZE && dcc >= 0 && dcc < SIZE && !isBlocked(nr, nc, drr, dcc)) moves.push({r: drr, c: dcc});
                                     }
                                 });
-                            }
                         } else moves.push({r: nr, c: nc});
                     }
                 });
                 return moves;
             };
 
-            const getShortestPath = (start, targetRow) => {
-                const q = [[start.r, start.c, 0]],
-                    visited = new Set([`${start.r},${start.c}`]);
+            const getShortestPath = (p, target) => {
+                let q = [[p.r, p.c, 0]],
+                    v = new Set([`${p.r},${p.c}`]);
                 while (q.length) {
-                    const [r, c, d] = q.shift();
-                    if (r === targetRow) return d;
+                    let [r, c, d] = q.shift();
+                    if (r === target) return d;
                     [
                         [0, 1],
                         [0, -1],
                         [1, 0],
                         [-1, 0],
                     ].forEach(([dr, dc]) => {
-                        const nr = r + dr,
+                        let nr = r + dr,
                             nc = c + dc;
-                        if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && !visited.has(`${nr},${nc}`) && !isBlocked(r, c, nr, nc)) {
-                            visited.add(`${nr},${nc}`);
+                        if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && !v.has(`${nr},${nc}`) && !isBlocked(r, c, nr, nc)) {
+                            v.add(`${nr},${nc}`);
                             q.push([nr, nc, d + 1]);
                         }
                     });
@@ -326,85 +367,80 @@
                 return Infinity;
             };
 
-            // --- CORE LOGIC ---
-            async function init() {
-                if (!roomID) {
-                    document.body.innerHTML = "<div style='color:white; padding:50px; text-align:center'><h1>Room ID Required</h1><p>Append <b>?room=yourname</b> to the URL</p></div>";
-                    return;
-                }
-                document.getElementById("room-id-display").innerText = roomID;
+            // UI Handlers
+            /* window.render = () => {
+            if (!boardEl) return;
+            boardEl.innerHTML = "";
+            const total = SIZE * 2 - 1;
+            boardEl.style.gridTemplateColumns = Array(SIZE).fill("35px").join(" 10px ");
 
-                const user = (await signInAnonymously(auth)).user;
-                const roomRef = ref(db, `rooms/${roomID}`);
-                const snapshot = await get(roomRef);
-                const roomData = snapshot.val() || {};
+            const p = state.turn === 1 ? state.p1 : state.p2;
+            const opp = state.turn === 1 ? state.p2 : state.p1;
+            const valid = (document.getElementById("toggle-moves").checked && state.turn === myRole) ? getValidMoves(p, opp) : [];
 
-                if (!roomData.player1) {
-                    await update(roomRef, {player1: user.uid});
-                    myRole = 1;
-                } else if (roomData.player1 === user.uid) {
-                    myRole = 1;
-                } else if (!roomData.player2) {
-                    await update(roomRef, {player2: user.uid});
-                    myRole = 2;
-                } else if (roomData.player2 === user.uid) {
-                    myRole = 2;
-                } else {
-                    myRole = null;
-                }
-
-                onValue(roomRef, (snapshot) => {
-                    const data = snapshot.val();
-                    if (data) {
-                        // Update Overlay
-                        document.getElementById("waiting-overlay").style.display = data.player2 ? "none" : "flex";
-
-                        if (data.gameState) {
-                            state = data.gameState;
-                            window.render();
-                        } else {
-                            resetGameState();
+            for (let r = 0; r < total; r++) {
+                for (let c = 0; c < total; c++) {
+                    const el = document.createElement("div");
+                    const isSq = r%2===0 && c%2===0;
+                    if (isSq) {
+                        el.className = "square";
+                        const row = r/2, col = c/2;
+                        if (row===state.p1.r && col===state.p1.c) el.innerHTML = '<div class="pawn p1-pawn"></div>';
+                        else if (row===state.p2.r && col===state.p2.c) el.innerHTML = '<div class="pawn p2-pawn"></div>';
+                        if (valid.some(m => m.r===row && m.c===col)) el.classList.add("valid-move");
+                        el.onclick = () => window.movePawn(row, col);
+                    } else {
+                        const isH = r%2===1 && c%2===0, isV = r%2===0 && c%2===1;
+                        el.className = isH ? "h-wall" : isV ? "v-wall" : "joint";
+                        if (state.walls && state.walls.includes(`${r}-${c}`)) el.classList.add("wall-placed");
+                        if (r%2!==1 || c%2!==1) {
+                            el.onmouseenter = () => window.hoverWall(r, c, isH?"h":"v");
+                            el.onmouseleave = window.clearWallPreview;
+                            el.onclick = () => window.handleWallClick(r, c, isH?"h":"v");
                         }
                     }
-                });
-
-                document.getElementById("role-display").innerText = myRole ? `Player ${myRole}` : "Spectator";
+                    boardEl.appendChild(el);
+                }
             }
+            updateUI();
+        }; */
 
-            window.render = function () {
+            window.render = () => {
+                // RESET PENDING MOVE IF IT'S NOT MY TURN
+                if (state.turn !== myRole) {
+                    pendingWall = null;
+                }
+
                 if (!boardEl) return;
                 boardEl.innerHTML = "";
-                const squareSize = "35px",
-                    gapSize = "10px";
-                boardEl.style.gridTemplateColumns = Array(SIZE).fill(squareSize).join(` ${gapSize} `);
+                const total = SIZE * 2 - 1;
+                boardEl.style.gridTemplateColumns = Array(SIZE).fill("35px").join(" 10px ");
 
-                const showHints = document.getElementById("toggle-moves").checked && state.turn === myRole;
                 const p = state.turn === 1 ? state.p1 : state.p2;
                 const opp = state.turn === 1 ? state.p2 : state.p1;
-                const validMoves = showHints ? getValidMoves(p, opp) : [];
+                const valid = document.getElementById("toggle-moves").checked && state.turn === myRole ? getValidMoves(p, opp) : [];
 
-                for (let r = 0; r < SIZE * 2 - 1; r++) {
-                    for (let c = 0; c < SIZE * 2 - 1; c++) {
+                for (let r = 0; r < total; r++) {
+                    for (let c = 0; c < total; c++) {
                         const el = document.createElement("div");
-                        const isSquare = r % 2 === 0 && c % 2 === 0;
-                        const isH = r % 2 === 1 && c % 2 === 0;
-                        const isV = r % 2 === 0 && c % 2 === 1;
-
-                        if (isSquare) {
+                        const isSq = r % 2 === 0 && c % 2 === 0;
+                        if (isSq) {
                             el.className = "square";
                             const row = r / 2,
                                 col = c / 2;
                             if (row === state.p1.r && col === state.p1.c) el.innerHTML = '<div class="pawn p1-pawn"></div>';
                             else if (row === state.p2.r && col === state.p2.c) el.innerHTML = '<div class="pawn p2-pawn"></div>';
-                            if (validMoves.some((m) => m.r === row && m.c === col)) el.classList.add("valid-move");
+                            if (valid.some((m) => m.r === row && m.c === col)) el.classList.add("valid-move");
                             el.onclick = () => window.movePawn(row, col);
                         } else {
+                            const isH = r % 2 === 1 && c % 2 === 0,
+                                isV = r % 2 === 0 && c % 2 === 1;
                             el.className = isH ? "h-wall" : isV ? "v-wall" : "joint";
-                            const id = `${r}-${c}`;
-                            if (state.walls && state.walls.includes(id)) el.classList.add("wall-placed");
+                            // FIX: Added (state.walls || [])
+                            if ((state.walls || []).includes(`${r}-${c}`)) el.classList.add("wall-placed");
                             if (r % 2 !== 1 || c % 2 !== 1) {
                                 el.onmouseenter = () => window.hoverWall(r, c, isH ? "h" : "v");
-                                el.onmouseleave = () => window.clearWallPreview();
+                                el.onmouseleave = window.clearWallPreview;
                                 el.onclick = () => window.handleWallClick(r, c, isH ? "h" : "v");
                             }
                         }
@@ -420,56 +456,195 @@
                 const opp = state.turn === 1 ? state.p2 : state.p1;
                 if (!getValidMoves(p, opp).some((m) => m.r === r && m.c === c)) return;
 
-                state.history = state.history || [];
-                state.history.push(`P${state.turn}: ${String.fromCharCode(97 + c)}${9 - r}`);
-                if (state.turn === 1) {
-                    state.p1.r = r;
-                    state.p1.c = c;
-                } else {
-                    state.p2.r = r;
-                    state.p2.c = c;
-                }
-
-                if (state.p1.r === 0) alert("P1 Wins!");
-                else if (state.p2.r === 8) alert("P2 Wins!");
-
+                saveSnapshot();
+                p.r = r;
+                p.c = c;
+                if (state.p1.r === 0) alert("Player 1 Wins!");
+                if (state.p2.r === 8) alert("Player 2 Wins!");
                 state.turn = state.turn === 1 ? 2 : 1;
                 await set(ref(db, `rooms/${roomID}/gameState`), state);
             };
 
+            /* window.handleWallClick = async (r, c, type) => {
+            if (state.turn !== myRole) return;
+            const ids = getWallTriple(r, c, type);
+            const p = state.turn === 1 ? state.p1 : state.p2;
+            if (!ids || p.walls <= 0 || ids.some(id => state.walls.includes(id))) return;
+
+            const oldWalls = [...state.walls];
+            state.walls.push(...ids);
+            if (getShortestPath(state.p1, 0)===Infinity || getShortestPath(state.p2, 8)===Infinity) {
+                state.walls = oldWalls; alert("Path Blocked!"); return;
+            }
+            saveSnapshot();
+            p.walls--;
+            state.turn = state.turn === 1 ? 2 : 1;
+            await set(ref(db, `rooms/${roomID}/gameState`), state);
+        }; */
+
+            /* window.handleWallClick = async (r, c, type) => {
+        if (state.turn !== myRole) return;
+        const ids = getWallTriple(r, c, type);
+        const p = state.turn === 1 ? state.p1 : state.p2;
+        // FIX: Added (state.walls || [])
+        if (!ids || p.walls <= 0 || ids.some(id => (state.walls || []).includes(id))) return;
+
+        const currentWalls = state.walls || [];
+        const oldWalls = [...currentWalls];
+        state.walls = [...currentWalls, ...ids];
+
+        if (getShortestPath(state.p1, 0) === Infinity || getShortestPath(state.p2, 8) === Infinity) {
+            state.walls = oldWalls; 
+            alert("Path Blocked!"); 
+            return;
+        }
+
+        saveSnapshot();
+        p.walls--;
+        state.turn = state.turn === 1 ? 2 : 1;
+        await set(ref(db, `rooms/${roomID}/gameState`), state);
+    }; */
+
+            // --- UPDATED WALL CLICK LOGIC in v_1.3 ---
             window.handleWallClick = async (r, c, type) => {
                 if (state.turn !== myRole) return;
+
                 const ids = getWallTriple(r, c, type);
                 const p = state.turn === 1 ? state.p1 : state.p2;
+                const isPreviewEnabled = document.getElementById("toggle-preview").checked;
+
+                // Basic validity check
                 if (!ids || p.walls <= 0 || ids.some((id) => (state.walls || []).includes(id))) return;
 
-                const originalWalls = [...(state.walls || [])];
-                state.walls = [...originalWalls, ...ids];
+                if (isPreviewEnabled) {
+                    // TWO-TAP LOGIC
+                    const wallKey = ids.join(","); // Create a unique string to compare wall sets
 
-                if (getShortestPath(state.p1, 0) === Infinity || getShortestPath(state.p2, 8) === Infinity) {
-                    state.walls = originalWalls;
-                    alert("Path blocked!");
-                    return;
+                    if (pendingWall === wallKey) {
+                        // Second Tap: Commit the move
+                        const currentWalls = state.walls || [];
+                        const oldWalls = [...currentWalls];
+                        state.walls = [...currentWalls, ...ids];
+
+                        // Pathfinding check
+                        if (getShortestPath(state.p1, 0) === Infinity || getShortestPath(state.p2, 8) === Infinity) {
+                            state.walls = oldWalls;
+                            alert("Path Blocked!");
+                            pendingWall = null;
+                            window.render();
+                            return;
+                        }
+
+                        saveSnapshot();
+                        p.walls--;
+                        state.turn = state.turn === 1 ? 2 : 1;
+                        pendingWall = null; // Clear selection
+                        await set(ref(db, `rooms/${roomID}/gameState`), state);
+                    } else {
+                        // First Tap: Show Preview
+                        pendingWall = wallKey;
+
+                        // Re-render locally to show the preview specifically for the tapped wall
+                        window.render();
+
+                        // Manually highlight the tapped wall as a preview
+                        const total = SIZE * 2 - 1;
+                        ids.forEach((id) => {
+                            const parts = id.split("-").map(Number);
+                            const idx = parts[0] * total + parts[1];
+                            if (boardEl.children[idx]) {
+                                boardEl.children[idx].classList.add("wall-preview");
+                            }
+                        });
+                    }
+                } else {
+                    // SINGLE-TAP LOGIC (Original behavior)
+                    const currentWalls = state.walls || [];
+                    const oldWalls = [...currentWalls];
+                    state.walls = [...currentWalls, ...ids];
+
+                    if (getShortestPath(state.p1, 0) === Infinity || getShortestPath(state.p2, 8) === Infinity) {
+                        state.walls = oldWalls;
+                        alert("Path Blocked!");
+                        return;
+                    }
+
+                    saveSnapshot();
+                    p.walls--;
+                    state.turn = state.turn === 1 ? 2 : 1;
+                    await set(ref(db, `rooms/${roomID}/gameState`), state);
                 }
-
-                p.walls--;
-                state.turn = state.turn === 1 ? 2 : 1;
-                await set(ref(db, `rooms/${roomID}/gameState`), state);
             };
 
+            /* window.hoverWall = (r, c, type) => {
+            if (state.turn !== myRole || !document.getElementById("toggle-preview").checked) return;
+            const ids = getWallTriple(r, c, type);
+            if (!ids) return;
+            const total = SIZE * 2 - 1;
+            ids.forEach(id => {
+                const [wr, wc] = id.split('-').map(Number);
+                const idx = wr * total + wc;
+                if (boardEl.children[idx] && !state.walls.includes(id)) boardEl.children[idx].classList.add("wall-preview");
+            });
+        }; */
+
+            /* window.hoverWall = (r, c, type) => {
+            if (state.turn !== myRole || !document.getElementById("toggle-preview").checked) return;
+            const ids = getWallTriple(r, c, type);
+            if (!ids) return;
+            const total = SIZE * 2 - 1;
+            ids.forEach(id => {
+                const parts = id.split('-').map(Number);
+                const idx = parts[0] * total + parts[1];
+                // FIX: Added (state.walls || [])
+                if (boardEl.children[idx] && !(state.walls || []).includes(id)) {
+                    boardEl.children[idx].classList.add("wall-preview");
+                }
+            });
+        }; */
+
+            // --- UPDATED HOVER LOGIC in v_1.3 (Prevents hover from clearing tapped preview) ---
             window.hoverWall = (r, c, type) => {
-                if (state.turn !== myRole) return;
+                if (state.turn !== myRole || !document.getElementById("toggle-preview").checked) return;
+
+                // If we have a pending wall from a tap, don't let hover change the visual
+                if (pendingWall) return;
+
                 const ids = getWallTriple(r, c, type);
                 if (!ids) return;
+                const total = SIZE * 2 - 1;
                 ids.forEach((id) => {
                     const parts = id.split("-").map(Number);
-                    const el = boardEl.children[parts[0] * (SIZE * 2 - 1) + parts[1]];
-                    if (el && !(state.walls || []).includes(id)) el.classList.add("wall-preview");
+                    const idx = parts[0] * total + parts[1];
+                    if (boardEl.children[idx] && !(state.walls || []).includes(id)) {
+                        boardEl.children[idx].classList.add("wall-preview");
+                    }
                 });
             };
 
             window.clearWallPreview = () => {
-                document.querySelectorAll(".wall-preview").forEach((e) => e.classList.remove("wall-preview"));
+                // Only clear if there isn't a wall waiting for a second tap
+                if (!pendingWall) {
+                    document.querySelectorAll(".wall-preview").forEach((e) => e.classList.remove("wall-preview"));
+                }
+            };
+
+            /* window.clearWallPreview = () => document.querySelectorAll(".wall-preview").forEach(e => e.classList.remove("wall-preview")); */
+
+            window.undoMove = async () => {
+                if (state.turn === myRole) {
+                    alert("Undo only allowed on opponent's turn.");
+                    return;
+                }
+                if (!state.snapshots || state.snapshots.length === 0) return;
+                state = JSON.parse(state.snapshots.pop());
+                await set(ref(db, `rooms/${roomID}/gameState`), state);
+            };
+
+            const saveSnapshot = () => {
+                state.snapshots = state.snapshots || [];
+                state.snapshots.push(JSON.stringify(state));
+                if (state.snapshots.length > 10) state.snapshots.shift();
             };
 
             function updateUI() {
@@ -479,8 +654,54 @@
                 document.getElementById("p2-info").className = "player-status" + (state.turn === 2 ? " active-p2" : "");
             }
 
+            window.updateStyles = () => {
+                document.documentElement.style.setProperty("--square-color", document.getElementById("square-picker").value);
+                document.documentElement.style.setProperty("--wall-slot-color", document.getElementById("wall-picker").value);
+            };
+
+            window.clearColors = () => {
+                document.getElementById("square-picker").value = "#3a4145";
+                document.getElementById("wall-picker").value = "#1c1c1c";
+                window.updateStyles();
+            };
+
+            // Firebase Initialization
+            async function init() {
+                if (!roomID) {
+                    document.body.innerHTML = "<div style='color:white; padding:50px; text-align:center'><h2>No Room Found</h2><p>Add <b>?room=abc</b> to the URL</p></div>";
+                    return;
+                }
+                document.getElementById("room-id-display").innerText = roomID;
+                const user = (await signInAnonymously(auth)).user;
+                const roomRef = ref(db, `rooms/${roomID}`);
+                const snap = await get(roomRef);
+                const data = snap.val() || {};
+
+                if (!data.player1) {
+                    await update(roomRef, {player1: user.uid});
+                    myRole = 1;
+                } else if (data.player1 === user.uid) myRole = 1;
+                else if (!data.player2) {
+                    await update(roomRef, {player2: user.uid});
+                    myRole = 2;
+                } else if (data.player2 === user.uid) myRole = 2;
+                else myRole = null;
+
+                onValue(roomRef, (s) => {
+                    const d = s.val();
+                    if (d) {
+                        document.getElementById("waiting-overlay").style.display = d.player2 ? "none" : "flex";
+                        if (d.gameState) {
+                            state = d.gameState;
+                            window.render();
+                        } else resetGameState();
+                    }
+                });
+                document.getElementById("role-display").innerText = myRole ? `Player ${myRole}` : "Spectator";
+            }
+
             async function resetGameState() {
-                state = {turn: 1, p1: {r: 8, c: 4, walls: 10}, p2: {r: 0, c: 4, walls: 10}, walls: [], history: []};
+                state = {turn: 1, p1: {r: 8, c: 4, walls: 10}, p2: {r: 0, c: 4, walls: 10}, walls: [], history: [], snapshots: []};
                 await set(ref(db, `rooms/${roomID}/gameState`), state);
             }
 
